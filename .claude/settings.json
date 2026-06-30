@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pkill -f \"optisend.p1 selftest\")",
+      "Bash(.venv/bin/python -c ' *)",
+      "Bash(.venv/bin/python -m pytest tests/test_p2_multi.py -q)",
+      "Bash(time .venv/bin/python -m optisend.p2 selftest)",
+      "Bash(.venv/bin/python -m pytest tests/test_p3_duplex.py -q)",
+      "Bash(time .venv/bin/python -m optisend.p3 selftest)",
+      "Bash(.venv/bin/python -m pytest tests/test_p4_grid.py -q)",
+      "Bash(.venv/bin/python -m pytest tests/test_p4_probe.py -q)",
+      "Bash(time .venv/bin/python -m optisend.p4 selftest)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git rm *)"
+    ]
+  }
+}

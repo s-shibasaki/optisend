@@ -1,0 +1,4 @@
+opencv-contrib-python>=4.8
+qrcode>=7.4
+pillow>=10.0
+numpy>=1.24
