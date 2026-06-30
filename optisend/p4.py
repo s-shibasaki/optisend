@@ -142,7 +142,7 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
         g = cal.analyze(fiducial.detect(gray), gray.shape)
         color = (0, 200, 0) if g.ok else (0, 165, 255)
         y = 40
-        for h in g.hints:
+        for h in g.hints_ascii:   # Hersheyフォントは非ASCII不可なのでASCIIを描画
             cv2.putText(camf, h, (20, y), cv2.FONT_HERSHEY_SIMPLEX, 1.0, color, 2)
             y += 45
         cv2.imshow(win, camf)

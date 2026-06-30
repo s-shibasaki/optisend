@@ -16,7 +16,8 @@ from .fiducial import Detection
 @dataclass
 class Guide:
     ok: bool                 # 較正OK（4隅安定・歪み小）
-    hints: list[str]         # 人間向けの指示
+    hints: list[str]         # 人間向けの指示（日本語・ログ/UI用）
+    hints_ascii: list[str]   # cv2.putText用（Hersheyフォントは非ASCII不可）
     dx: float                # 中心ズレ（正規化, 右が+）
     dy: float                # 中心ズレ（正規化, 下が+）
     fill: float              # 画面占有率（見かけ面積 / カメラ面積）
@@ -34,8 +35,12 @@ def analyze(det: Detection, frame_shape: tuple[int, int]) -> Guide:
     h, w = frame_shape[:2]
     if not det.found_all:
         seen = len(det.ids)
-        return Guide(False, [f"画面が見えません（マーカー {seen}/4）。"
-                             "枠全体がカメラに入るように"], 0, 0, 0, 0)
+        return Guide(
+            False,
+            [f"画面が見えません（マーカー {seen}/4）。枠全体がカメラに入るように"],
+            [f"screen not visible ({seen}/4 markers)"],
+            0, 0, 0, 0,
+        )
 
     # 4マーカーの全コーナーから外接領域の重心と広がり
     pts = np.concatenate([det.corners[m] for m in layout.MARKER_IDS], axis=0)
@@ -52,25 +57,32 @@ def analyze(det: Detection, frame_shape: tuple[int, int]) -> Guide:
     skew = _skew(centers)
 
     hints: list[str] = []
+    ascii_hints: list[str] = []
+
+    def add(jp: str, en: str):
+        hints.append(jp)
+        ascii_hints.append(en)
+
     if dx > _CENTER_TOL:
-        hints.append("← 左へ")
+        add("← 左へ", "<- move LEFT")
     elif dx < -_CENTER_TOL:
-        hints.append("→ 右へ")
+        add("→ 右へ", "move RIGHT ->")
     if dy > _CENTER_TOL:
-        hints.append("↑ 上へ")
+        add("↑ 上へ", "move UP")
     elif dy < -_CENTER_TOL:
-        hints.append("↓ 下へ")
+        add("↓ 下へ", "move DOWN")
     if fill < _FILL_LOW:
-        hints.append("近づけて")
+        add("近づけて", "move CLOSER")
     elif fill > _FILL_HIGH:
-        hints.append("離して")
+        add("離して", "move BACK")
     if skew > _SKEW_TOL:
-        hints.append("正面を向けて（傾き）")
+        add("正面を向けて（傾き）", "face straight (tilt)")
 
     ok = not hints
     if ok:
         hints = ["OK（較正完了）"]
-    return Guide(ok, hints, float(dx), float(dy), float(fill), float(skew))
+        ascii_hints = ["OK (calibrated)"]
+    return Guide(ok, hints, ascii_hints, float(dx), float(dy), float(fill), float(skew))
 
 
 def _quad_area(c: np.ndarray) -> float:
