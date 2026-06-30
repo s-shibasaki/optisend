@@ -40,12 +40,18 @@ def cmd_send(args: argparse.Namespace) -> int:
     cv2.namedWindow(win, cv2.WINDOW_NORMAL)
     cv2.setWindowProperty(win, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
     delay = max(1, int(1000 / args.fps))
+    print("[send] 送信中... 受信側が完了したら q で終了")
+    sent = 0
     for frame in sender.frames():
         img = qr_codec.encode(frame.pack(), size=_PAYLOAD)
         cv2.imshow(win, cv2.cvtColor(display.compose(img), cv2.COLOR_GRAY2BGR))
+        sent += 1
+        if sent % args.fps == 0:   # 約1秒ごと
+            print(f"\r[send] frames={sent}  jobs={len(q.snapshot())}", end="", flush=True)
         if cv2.waitKey(delay) & 0xFF == ord("q"):
             break
     cv2.destroyAllWindows()
+    print()
     return 0
 
 
@@ -55,10 +61,11 @@ def cmd_receive(args: argparse.Namespace) -> int:
         print(f"[receive] カメラ {args.camera} を開けません", file=sys.stderr)
         return 1
     rx = MultiReceiver(args.out,
-                       on_complete=lambda p: print(f"[receive] saved {p} (sha256 OK)"))
+                       on_complete=lambda p: print(f"\n[receive] saved {p} (sha256 OK)"))
     win = "optisend P2 receive"
     cv2.namedWindow(win, cv2.WINDOW_NORMAL)
     print("[receive] カメラ起動 (qで終了)")
+    last_line = ""
     while True:
         ok, cam = cap.read()
         if not ok:
@@ -73,6 +80,26 @@ def cmd_receive(args: argparse.Namespace) -> int:
                 frame = fr.unpack(data)
                 if frame is not None:
                     rx.offer(frame)
+
+        # --- 進捗表示 ---
+        prog = rx.progress()
+        marker = "markers OK" if det.found_all else f"markers {len(det.ids)}/4"
+        if prog:
+            parts = [f"{n} {r}/{k}" for n, (r, k) in sorted(prog.items())]
+            line = f"[{marker}] " + "  ".join(parts)
+        else:
+            line = f"[{marker}] waiting for data..."
+        if line != last_line:
+            print("\r" + line.ljust(len(last_line)), end="", flush=True)
+            last_line = line
+        cv2.putText(cam, marker, (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8,
+                    (0, 200, 0) if det.found_all else (0, 165, 255), 2)
+        y = 65
+        for n, (r, k) in sorted(prog.items()):
+            cv2.putText(cam, f"{n}: {r}/{k}", (10, y), cv2.FONT_HERSHEY_SIMPLEX,
+                        0.7, (0, 200, 0), 2)
+            y += 35
+
         cv2.imshow(win, cam)
         if cv2.waitKey(1) & 0xFF == ord("q"):
             break

@@ -17,7 +17,9 @@
       "Bash(gh auth *)",
       "Bash(gh repo *)",
       "Bash(git remote *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Bash(git rev-list *)",
+      "Bash(.venv/bin/python -m optisend.p2 selftest)"
     ]
   }
 }
