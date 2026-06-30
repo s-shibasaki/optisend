@@ -44,31 +44,39 @@ py -3.12 -m venv .venv
 
 ## 使い方（実機・2台）
 
-片方向で1ファイル送る例:
+統合CLI `python -m optisend`。**両機で同じ `--profile` を指定**すること。
 
+片方向（複数ファイル/フォルダ可）:
 ```bash
 # 表示する側
-.venv/bin/python -m optisend.p1 send ./somefile
+.venv/bin/python -m optisend send ./photos ./report.pdf --profile color8-40
 
 # カメラで読む側（相手画面にカメラを向ける）
-.venv/bin/python -m optisend.p1 receive --out ./incoming
-```
-
-複数ファイル/フォルダ + 送信キュー:
-```bash
-.venv/bin/python -m optisend.p2 send ./photos ./report.pdf
-.venv/bin/python -m optisend.p2 receive --out ./incoming
+.venv/bin/python -m optisend receive --out ./incoming --profile color8-40
 ```
 
 全二重（両機で同じコマンド）:
 ```bash
-.venv/bin/python -m optisend.p3 run --send ./photos --out ./incoming
+.venv/bin/python -m optisend run --send ./photos --out ./incoming --profile color8-40
 ```
 
-較正ガイドの確認:
+較正ガイド / プロファイル一覧:
 ```bash
-.venv/bin/python -m optisend.p4 calibrate
+.venv/bin/python -m optisend calibrate
+.venv/bin/python -m optisend probe
 ```
+
+### プロファイル（密度）
+`--profile` で画面パターンの密度を選ぶ。両機で一致させる。
+
+| profile | 容量/frame | 用途 |
+|---|---|---|
+| `qr` | 146B | 堅実・低密度。離れていても読める（既定） |
+| `color8-24` | 214B | |
+| `color8-40` | 598B | 標準的なノートPCで高速 |
+| `color8-56` | 1174B | 近接・好条件で最速 |
+
+> 注: `bw-*` / `gray4-*` 等の低容量プロファイルは現状 manifest が1フレームに収まらず実ファイル転送には使えません（密度梯子・probe用）。
 
 ## 開発状況
 
@@ -81,7 +89,7 @@ py -3.12 -m venv .venv
 | P4 | 較正ガイド + capability probe + GridCodec + 動的密度 | ✅ |
 | 将来 | フォルダ同期（差分を送信キューに自動投入） | ⏳ |
 
-各フェーズは画面/カメラ無しで動く自己検証を持つ:
+フェーズごとのデモ（`optisend.p0`〜`p4`）と各種 selftest も残してある:
 ```bash
 .venv/bin/python -m optisend.p4 selftest
 .venv/bin/python -m pytest tests/ -q

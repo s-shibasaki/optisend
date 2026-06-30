@@ -42,3 +42,19 @@ def decode(image: np.ndarray) -> Optional[bytes]:
         return base64.b64decode(text.encode("ascii"))
     except (ValueError, UnicodeEncodeError):
         return None
+
+
+class QRCodec:
+    """共通Codecインターフェース版（堅実・低密度）。GridCodecと差し替え可能。"""
+
+    name = "qr"
+
+    @property
+    def capacity(self) -> int:
+        return 146   # block_size=128 + frame overhead 18 に対応する控えめな容量
+
+    def encode(self, data: bytes, size: int) -> np.ndarray:
+        return encode(data, size)
+
+    def decode(self, image: np.ndarray) -> Optional[bytes]:
+        return decode(image)
