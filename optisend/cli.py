@@ -1,13 +1,13 @@
 """optisend 統合CLI。
 
-  optisend send <paths...>   --profile color8-40   # 送信（複数/フォルダ可）
-  optisend receive --out DIR --profile color8-40   # 受信
-  optisend run --send <paths...> --out DIR         # 全二重（双方向同時）
-  optisend calibrate                               # 較正ガイド
-  optisend probe                                   # 推奨プロファイルの目安(シミュレート)
+  optisend send <paths...>   --profile bw-56   # 送信（複数/フォルダ可）
+  optisend receive --out DIR --profile bw-56   # 受信
+  optisend run --send <paths...> --out DIR     # 全二重（双方向同時）
+  optisend calibrate                           # 較正ガイド
+  optisend probe                               # プロファイル一覧
 
 両機で同じ --profile を指定すること（Codecパラメータを一致させる必要があるため）。
-profile: qr（堅実・低密度）/ color8-40 等（高密度・要カメラ性能）。一覧は --help。
+profile は白黒グリッド bw-40/48/56/64（密なほど高速だが良いカメラ/近接が要る）。
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ import cv2
 from .app.endpoint import Endpoint
 from .app.live import make_screen_image, read_incoming
 from .app.queue import SendQueue
-from .codec.factory import available, block_size_for, make_codec
+from .codec.factory import DEFAULT_PROFILE, available, block_size_for, make_codec
 from .optical import calibrate as cal
 from .optical import fiducial
 from .transfer.multi_rx import MultiReceiver
@@ -70,7 +70,7 @@ def cmd_send(a):
         except ValueError as e:
             cv2.destroyAllWindows()
             print(f"\n[send] このプロファイルでは送れません: {e}\n"
-                  f"       より高密度の --profile（例 color8-40）を指定してください。",
+                  f"       より高密度の --profile（例 bw-64）を指定してください。",
                   file=sys.stderr)
             return 1
         cv2.imshow(title, screen)
@@ -145,7 +145,7 @@ def cmd_run(a):
         except ValueError as e:
             cv2.destroyAllWindows()
             print(f"\n[run] このプロファイルでは送れません: {e}\n"
-                  f"       より高密度の --profile（例 color8-40）を指定してください。",
+                  f"       より高密度の --profile（例 bw-64）を指定してください。",
                   file=sys.stderr)
             return 1
         cv2.imshow(title, screen)
@@ -190,7 +190,7 @@ def cmd_probe(a):
         c = make_codec(name)
         print(f"  {name:12} {c.capacity:5}B  (block_size={block_size_for(c)}B)")
     print("\n両機で同じ --profile を指定してください。"
-          "離れている/暗い時は qr か bw 系、近接・好条件なら color8 系。")
+          "離れている/暗い時は bw-40 系、近接・好条件なら bw-64。")
     return 0
 
 
@@ -202,20 +202,20 @@ def build_parser():
 
     s = sub.add_parser("send", help="ファイル/フォルダを送信")
     s.add_argument("paths", nargs="+")
-    s.add_argument("--profile", default="qr", help=prof_help)
+    s.add_argument("--profile", default=DEFAULT_PROFILE, help=prof_help)
     s.add_argument("--fps", type=float, default=6)
     s.set_defaults(func=cmd_send)
 
     r = sub.add_parser("receive", help="受信して保存")
     r.add_argument("--out", default="./incoming")
-    r.add_argument("--profile", default="qr", help=prof_help)
+    r.add_argument("--profile", default=DEFAULT_PROFILE, help=prof_help)
     r.add_argument("--camera", type=int, default=0)
     r.set_defaults(func=cmd_receive)
 
     rn = sub.add_parser("run", help="全二重（双方向同時）")
     rn.add_argument("--send", nargs="*", default=[])
     rn.add_argument("--out", default="./incoming")
-    rn.add_argument("--profile", default="qr", help=prof_help)
+    rn.add_argument("--profile", default=DEFAULT_PROFILE, help=prof_help)
     rn.add_argument("--camera", type=int, default=0)
     rn.set_defaults(func=cmd_run)
 

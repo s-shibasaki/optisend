@@ -1,20 +1,19 @@
 """Codec名 → Codecインスタンス。送受信で同じ名前を指定して使う。
 
-  "qr"        : QRCodec（堅実・低密度・離れても読める）
-  "<profile>" : GridCodec（profiles.LADDER の名前。高密度・要カメラ性能）
+名前は profiles.LADDER の白黒プロファイル（bw-40/48/56/64）。
+密度が高いほど1フレームの容量が増えるが、より良いカメラ/近接が要る。
 """
 from __future__ import annotations
 
 from . import profiles
 from .base import Codec
-from .qr_codec import QRCodec
 
 FRAME_OVERHEAD = 18  # frame header(14) + crc(4)
 
+DEFAULT_PROFILE = "bw-48"
+
 
 def make_codec(name: str) -> Codec:
-    if name == "qr":
-        return QRCodec()
     return profiles.by_name(name).codec()
 
 
@@ -23,4 +22,4 @@ def block_size_for(codec: Codec) -> int:
 
 
 def available() -> list[str]:
-    return ["qr"] + [p.name for p in profiles.LADDER]
+    return [p.name for p in profiles.LADDER]

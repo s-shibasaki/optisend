@@ -1,8 +1,7 @@
-"""P4: GridCodec が ArUco矯正パイプラインを通って復元でき、QRより高密度なこと。"""
+"""P4: 白黒GridCodec が ArUco矯正パイプラインを通って復元できること + 較正ガイド。"""
 import cv2
 import numpy as np
 
-from optisend.codec import qr_codec
 from optisend.codec.grid_codec import GridCodec
 from optisend.optical import calibrate, display, fiducial, layout
 
@@ -23,25 +22,19 @@ def _simulate_camera(frame, shift):
 
 
 def test_grid_roundtrip_through_pipeline():
-    codec = GridCodec(cols=40, rows=40, palette="color8")
+    codec = GridCodec(cols=56, rows=56, palette="bw")
     data = bytes((i * 7 + 3) & 0xFF for i in range(codec.capacity))
     payload = codec.encode(data, size=layout.payload_region()[2])
-    frame = display.compose(payload)                      # カラー合成
+    frame = display.compose(payload)
     sim = _simulate_camera(frame, [[30, 15], [-20, 25], [10, -18], [18, -8]])
 
     gray = cv2.cvtColor(sim, cv2.COLOR_BGR2GRAY)
     det = fiducial.detect(gray)
     assert det.found_all
     H = fiducial.homography(det)
-    rect = fiducial.rectify(sim, H)                       # カラーで矯正
+    rect = fiducial.rectify(sim, H)
     got = codec.decode(fiducial.crop_payload(rect))
     assert got == data
-
-
-def test_grid_higher_capacity_than_qr():
-    # color8 40x40 グリッドは QR(版自動)より多くのバイトを1フレームに載せられる
-    codec = GridCodec(cols=40, rows=40, palette="color8")
-    assert codec.capacity >= 500   # 3bit*1600/8 - 2 = 598B
 
 
 def test_calibration_guide_directions():

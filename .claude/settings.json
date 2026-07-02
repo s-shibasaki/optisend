@@ -20,7 +20,8 @@
       "Bash(git push *)",
       "Bash(git rev-list *)",
       "Bash(.venv/bin/python -m optisend.p2 selftest)",
-      "Bash(.venv/bin/python -m optisend probe)"
+      "Bash(.venv/bin/python -m optisend probe)",
+      "Bash(python3 -)"
     ]
   }
 }

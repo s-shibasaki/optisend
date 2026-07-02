@@ -25,14 +25,14 @@ class Profile:
         return self.codec().capacity
 
 
-# 易（低密度・頑健）→ 密（高密度・高性能カメラ向け）
+# 易（低密度・頑健）→ 密（高密度・高解像度カメラ向け）。
+# 実機では白黒(2値)が最も頑健なので白黒中心。manifestが1フレームに収まる密度のみ。
+# （色は色ずれで誤判定しやすく実用に耐えなかったため既定の梯子から外した）
 LADDER: list[Profile] = [
-    Profile("bw-16", 16, 16, "bw"),
-    Profile("bw-24", 24, 24, "bw"),
-    Profile("gray4-24", 24, 24, "gray4"),
-    Profile("color8-24", 24, 24, "color8"),
-    Profile("color8-40", 40, 40, "color8"),
-    Profile("color8-56", 56, 56, "color8"),
+    Profile("bw-40", 40, 40, "bw"),   # 198B/frame  (~1.5x QR)
+    Profile("bw-48", 48, 48, "bw"),   # 286B/frame  (~2.2x)
+    Profile("bw-56", 56, 56, "bw"),   # 390B/frame  (~3x)
+    Profile("bw-64", 64, 64, "bw"),   # 510B/frame  (~4x)
 ]
 
 

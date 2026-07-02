@@ -1,7 +1,7 @@
 """ペイロードCodecの共通インターフェース。
 
 矯正済み(正規化キャンバス)前提で、bytes ⇄ 画像 を相互変換する。
-QRCodec（堅実・低密度）と GridCodec（高密度・密度可変）を差し替え可能にする。
+実装は白黒 GridCodec（密度可変）。将来の別Codecも同じIFで差し替えられる。
 """
 from __future__ import annotations
 

@@ -47,7 +47,7 @@ def marker_corners(marker_id: int) -> np.ndarray:
 
 
 def payload_region() -> tuple[int, int, int, int]:
-    """中央のペイロード(QR)領域を (x, y, w, h) で返す。"""
+    """中央のペイロード(グリッド)領域を (x, y, w, h) で返す。"""
     pad = MARGIN + MARKER + MARGIN  # マーカーの内側
     side = CANVAS - 2 * pad
     return pad, pad, side, side
