@@ -24,7 +24,7 @@ def _warp(frame, shift):
                                (big, big), borderValue=(255, 255, 255))
 
 
-@pytest.mark.parametrize("profile", ["bw-40", "bw-56", "bw-64"])
+@pytest.mark.parametrize("profile", ["bw-48", "bw-64", "bw-80"])
 def test_codec_through_live_pipeline(profile):
     codec = make_codec(profile)
     bs = block_size_for(codec)
@@ -37,12 +37,12 @@ def test_codec_through_live_pipeline(profile):
 
 
 def test_available_profiles():
-    assert available() == ["bw-40", "bw-48", "bw-56", "bw-64"]
+    assert available() == ["bw-48", "bw-64", "bw-80", "bw-96"]
 
 
 def test_bw_robust_to_brightness_shift():
     """白黒は露出/コントラストがずれても正規化で読める（実機での主経路）。"""
-    codec = make_codec("bw-56")
+    codec = make_codec("bw-64")
     bs = block_size_for(codec)
     f = fr.Frame(fr.FrameType.DATA, 1, 3, bytes((i * 11) & 0xFF for i in range(bs)))
     screen = make_screen_image(codec, f)
@@ -56,7 +56,7 @@ def test_bw_robust_to_brightness_shift():
 
 def test_parser_subcommands():
     p = build_parser()
-    a = p.parse_args(["send", "x.txt", "--profile", "bw-56"])
-    assert a.cmd == "send" and a.profile == "bw-56" and a.paths == ["x.txt"]
+    a = p.parse_args(["send", "x.txt", "--profile", "bw-64"])
+    assert a.cmd == "send" and a.profile == "bw-64" and a.paths == ["x.txt"]
     a = p.parse_args(["receive", "--out", "d"])
     assert a.cmd == "receive" and a.profile == "bw-48"

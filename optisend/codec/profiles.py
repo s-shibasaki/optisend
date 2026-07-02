@@ -28,11 +28,13 @@ class Profile:
 # 易（低密度・頑健）→ 密（高密度・高解像度カメラ向け）。
 # 実機では白黒(2値)が最も頑健なので白黒中心。manifestが1フレームに収まる密度のみ。
 # （色は色ずれで誤判定しやすく実用に耐えなかったため既定の梯子から外した）
+# データグリッドは四隅マーカーを除く全面に広がる（layout.payload_region）。
+# 数字は cols(=rows)。容量はマスク後の使用可セル数で決まる。
 LADDER: list[Profile] = [
-    Profile("bw-40", 40, 40, "bw"),   # 198B/frame  (~1.5x QR)
-    Profile("bw-48", 48, 48, "bw"),   # 286B/frame  (~2.2x)
-    Profile("bw-56", 56, 56, "bw"),   # 390B/frame  (~3x)
-    Profile("bw-64", 64, 64, "bw"),   # 510B/frame  (~4x)
+    Profile("bw-48", 48, 48, "bw"),   # 18.1px/cell  236B/frame  頑健
+    Profile("bw-64", 64, 64, "bw"),   # 13.6px/cell  425B/frame
+    Profile("bw-80", 80, 80, "bw"),   # 10.8px/cell  670B/frame
+    Profile("bw-96", 96, 96, "bw"),   #  9.0px/cell  969B/frame  近接・好条件
 ]
 
 

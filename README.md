@@ -11,7 +11,7 @@
 - **頑健な伝送**: LT(fountain)符号。ぶれ・障害物でフレームが落ちても再送要求なしに復元
 - **データ検証**: フレーム CRC32 + ファイル全体 SHA-256
 - **全二重**: 両機が同時に送り合い、ACK で完了確認・早期打ち切り
-- **密度可変**: 白黒グリッドのセル数(bw-40/48/56/64)で密度を選択（密なほど高速・要好条件）
+- **密度可変**: 白黒グリッドのセル数(bw-48/64/80/96)で密度を選択（密なほど高速・要好条件）
 - **較正ガイド**: 「もっと右」「近づけて」等を画面に表示
 - macOS / Windows 対応（Python + OpenCV）
 
@@ -49,15 +49,15 @@ py -3.12 -m venv .venv
 片方向（複数ファイル/フォルダ可）:
 ```bash
 # 表示する側
-.venv/bin/python -m optisend send ./photos ./report.pdf --profile bw-56
+.venv/bin/python -m optisend send ./photos ./report.pdf --profile bw-64
 
 # カメラで読む側（相手画面にカメラを向ける）
-.venv/bin/python -m optisend receive --out ./incoming --profile bw-56
+.venv/bin/python -m optisend receive --out ./incoming --profile bw-64
 ```
 
 全二重（両機で同じコマンド）:
 ```bash
-.venv/bin/python -m optisend run --send ./photos --out ./incoming --profile bw-56
+.venv/bin/python -m optisend run --send ./photos --out ./incoming --profile bw-64
 ```
 
 較正ガイド / プロファイル一覧:
@@ -72,10 +72,10 @@ py -3.12 -m venv .venv
 
 | profile | 容量/frame | 用途 |
 |---|---|---|
-| `bw-40` | 198B | 頑健。離れ気味/暗めでも読める |
-| `bw-48` | 286B | 既定 |
-| `bw-56` | 390B | 標準的なノートPCで高速 |
-| `bw-64` | 510B | 近接・好条件で最速 |
+| `bw-48` | 236B | 既定。頑健。離れ気味/暗めでも読める |
+| `bw-64` | 425B | 標準的なノートPCで高速 |
+| `bw-80` | 670B | 好条件でさらに高速 |
+| `bw-96` | 969B | 近接・好条件で最速 |
 
 ## 開発状況
 

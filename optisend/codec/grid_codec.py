@@ -17,6 +17,8 @@ from typing import Optional
 import cv2
 import numpy as np
 
+from ..optical import layout
+
 # パレット preset: BGR 値の並び。長さは2のべき乗。白黒(1bit/セル)。
 PALETTES: dict[str, list[tuple[int, int, int]]] = {
     "bw": [(0, 0, 0), (255, 255, 255)],
@@ -32,11 +34,29 @@ class GridCodec:
         assert n & (n - 1) == 0, "パレット数は2のべき乗"
         self.bits = int(math.log2(n))
         self._len_bytes = 2
+        # 四隅マーカーに重なるセルはデータに使えない → マスク（True=使用可）
+        self.mask = self._compute_mask()
+        self.usable = int(self.mask.sum())
+
+    def _compute_mask(self) -> np.ndarray:
+        px, py, pw, ph = layout.payload_region()
+        zones = [layout.marker_zone(m) for m in layout.MARKER_IDS]
+        mask = np.ones(self.rows * self.cols, dtype=bool)
+        for r in range(self.rows):
+            for c in range(self.cols):
+                cx0 = px + c * pw / self.cols
+                cx1 = px + (c + 1) * pw / self.cols
+                cy0 = py + r * ph / self.rows
+                cy1 = py + (r + 1) * ph / self.rows
+                for zx0, zy0, zx1, zy1 in zones:
+                    if not (cx1 <= zx0 or cx0 >= zx1 or cy1 <= zy0 or cy0 >= zy1):
+                        mask[r * self.cols + c] = False
+                        break
+        return mask
 
     @property
     def capacity(self) -> int:
-        total_bits = self.cols * self.rows * self.bits
-        return total_bits // 8 - self._len_bytes
+        return self.usable * self.bits // 8 - self._len_bytes
 
     # --- bit ヘルパ ---
     def _bytes_to_symbols(self, data: bytes) -> list[int]:
@@ -69,17 +89,19 @@ class GridCodec:
             out.append(byte)
         return bytes(out)
 
-    def _normalize(self, means: np.ndarray) -> np.ndarray:
+    def _normalize(self, means: np.ndarray, mask: np.ndarray) -> np.ndarray:
         """観測色を各チャンネルごとにパレットのレンジへ線形補正する。
 
         カメラの露出・ホワイトバランス・距離による暗化/コントラスト低下を
         毎フレーム打ち消す。パレット実値の [min,max] に、観測の [2%,98%] を合わせる。
+        基準はデータセル(mask)だけから取る。
         """
         out = means.copy()
         pal = self.palette.astype(np.float32)
+        ref = means[mask]
         for ch in range(3):
-            lo = np.percentile(means[:, ch], 2)
-            hi = np.percentile(means[:, ch], 98)
+            lo = np.percentile(ref[:, ch], 2)
+            hi = np.percentile(ref[:, ch], 98)
             if hi - lo < 1e-3:
                 continue
             pmin, pmax = pal[:, ch].min(), pal[:, ch].max()
@@ -90,17 +112,17 @@ class GridCodec:
         if len(data) > self.capacity:
             raise ValueError(f"data {len(data)}B > capacity {self.capacity}B")
         framed = len(data).to_bytes(self._len_bytes, "big") + data
-        total_cells = self.cols * self.rows
-        cap_cell_bytes = total_cells * self.bits // 8
+        cap_cell_bytes = self.usable * self.bits // 8
         framed = framed + b"\x00" * (cap_cell_bytes - len(framed))
 
-        syms = self._bytes_to_symbols(framed)[: total_cells]
-        syms += [0] * (total_cells - len(syms))
+        syms = self._bytes_to_symbols(framed)[: self.usable]
+        syms += [0] * (self.usable - len(syms))
 
-        # 低解像度で色を置き、最後に size へ拡大（セルは塗りつぶし）
-        small = np.zeros((self.rows, self.cols, 3), dtype=np.uint8)
-        for idx, s in enumerate(syms):
-            r, c = divmod(idx, self.cols)
+        # マスク外(=マーカー周辺)は白＝静穏帯。使用可セルにだけ順にシンボルを置く。
+        small = np.full((self.rows, self.cols, 3), 255, dtype=np.uint8)
+        usable_idx = np.nonzero(self.mask)[0]
+        for s, idx in zip(syms, usable_idx):
+            r, c = divmod(int(idx), self.cols)
             small[r, c] = self.palette[s].astype(np.uint8)
         return cv2.resize(small, (size, size), interpolation=cv2.INTER_NEAREST)
 
@@ -122,16 +144,18 @@ class GridCodec:
                 means[r * self.cols + c] = patch.mean(axis=0)
 
         # 毎フレームの明るさ/コントラスト正規化（露出・距離による暗化を補正）。
-        # 実測の各チャンネル 2〜98% を パレットの min/max に線形マッピングし直す。
-        means = self._normalize(means)
+        # マーカー画素が混じらないよう使用可セルだけで基準を取る。
+        means = self._normalize(means, self.mask)
 
         pal = self.palette.astype(np.float32)
         # 最近傍パレット（ベクトル化）
         d = ((means[:, None, :] - pal[None, :, :]) ** 2).sum(axis=2)
-        syms = np.argmin(d, axis=1).tolist()
+        syms = np.argmin(d, axis=1)
 
-        cap_cell_bytes = self.cols * self.rows * self.bits // 8
-        raw = self._symbols_to_bytes(syms, cap_cell_bytes)
+        # 使用可セルだけを順に取り出してバイト列へ
+        usable_syms = syms[self.mask].tolist()
+        cap_cell_bytes = self.usable * self.bits // 8
+        raw = self._symbols_to_bytes(usable_syms, cap_cell_bytes)
         if len(raw) < self._len_bytes:
             return None
         n = int.from_bytes(raw[: self._len_bytes], "big")

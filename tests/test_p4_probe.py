@@ -46,7 +46,7 @@ def test_measure_monotonic_trend():
 
 
 def test_controller_steps_down_then_up():
-    c = DensityController(start=by_name("bw-56"))
+    c = DensityController(start=by_name("bw-80"))
     start_idx = LADDER.index(c.profile)
     # 失敗続き → 易しくなる
     for _ in range(5):

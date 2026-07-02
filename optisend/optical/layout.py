@@ -46,8 +46,20 @@ def marker_corners(marker_id: int) -> np.ndarray:
     )
 
 
+# データグリッドは四隅マーカーを避けてキャンバス全面に広げる（余白を有効活用）。
+DATA_MARGIN = 16       # グリッドの外周マージン
+MARKER_GUARD = 20      # マーカー周囲の白い静穏帯（ArUco検出に必要）
+
+
 def payload_region() -> tuple[int, int, int, int]:
-    """中央のペイロード(グリッド)領域を (x, y, w, h) で返す。"""
-    pad = MARGIN + MARKER + MARGIN  # マーカーの内側
-    side = CANVAS - 2 * pad
-    return pad, pad, side, side
+    """データグリッド領域 (x, y, w, h)。四隅マーカーを含む全面（角はマスクで除外）。"""
+    p = DATA_MARGIN
+    side = CANVAS - 2 * p
+    return p, p, side, side
+
+
+def marker_zone(marker_id: int) -> tuple[int, int, int, int]:
+    """マーカー＋静穏帯の占有矩形 (x0, y0, x1, y1)。この領域のセルはデータに使わない。"""
+    ox, oy = marker_origin(marker_id)
+    g = MARKER_GUARD
+    return ox - g, oy - g, ox + MARKER + g, oy + MARKER + g

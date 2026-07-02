@@ -1,13 +1,13 @@
 """optisend 統合CLI。
 
-  optisend send <paths...>   --profile bw-56   # 送信（複数/フォルダ可）
-  optisend receive --out DIR --profile bw-56   # 受信
+  optisend send <paths...>   --profile bw-64   # 送信（複数/フォルダ可）
+  optisend receive --out DIR --profile bw-64   # 受信
   optisend run --send <paths...> --out DIR     # 全二重（双方向同時）
   optisend calibrate                           # 較正ガイド
   optisend probe                               # プロファイル一覧
 
 両機で同じ --profile を指定すること（Codecパラメータを一致させる必要があるため）。
-profile は白黒グリッド bw-40/48/56/64（密なほど高速だが良いカメラ/近接が要る）。
+profile は白黒グリッド bw-48/64/80/96（密なほど高速だが良いカメラ/近接が要る）。
 """
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ def cmd_send(a):
         except ValueError as e:
             cv2.destroyAllWindows()
             print(f"\n[send] このプロファイルでは送れません: {e}\n"
-                  f"       より高密度の --profile（例 bw-64）を指定してください。",
+                  f"       より高密度の --profile（例 bw-96）を指定してください。",
                   file=sys.stderr)
             return 1
         cv2.imshow(title, screen)
@@ -145,7 +145,7 @@ def cmd_run(a):
         except ValueError as e:
             cv2.destroyAllWindows()
             print(f"\n[run] このプロファイルでは送れません: {e}\n"
-                  f"       より高密度の --profile（例 bw-64）を指定してください。",
+                  f"       より高密度の --profile（例 bw-96）を指定してください。",
                   file=sys.stderr)
             return 1
         cv2.imshow(title, screen)
@@ -190,7 +190,7 @@ def cmd_probe(a):
         c = make_codec(name)
         print(f"  {name:12} {c.capacity:5}B  (block_size={block_size_for(c)}B)")
     print("\n両機で同じ --profile を指定してください。"
-          "離れている/暗い時は bw-40 系、近接・好条件なら bw-64。")
+          "離れている/暗い時は bw-48、近接・好条件なら bw-96。")
     return 0
 
 
